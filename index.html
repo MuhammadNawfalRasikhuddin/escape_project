@@ -1,0 +1,1983 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HACK THE FLAG // CTF 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style> 
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Share+Tech+Mono&display=swap');
+
+        :root {
+            --neon-cyan: #00f0ff;
+            --neon-green: #00ff41;
+            --neon-red: #ff0040;
+            --neon-purple: #b400ff;
+            --neon-yellow: #ffe600;
+            --bg-primary: #050505;
+            --bg-secondary: #0a0a0a;
+            --glow-intensity: 0.8;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg-primary);
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--neon-cyan);
+            overflow: hidden;
+            height: 100vh;
+            cursor: none;
+        }
+
+        /* Custom Cursor */
+        .custom-cursor {
+            position: fixed;
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--neon-cyan);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 10000;
+            transition: transform 0.1s ease, box-shadow 0.2s ease;
+            box-shadow: 0 0 10px var(--neon-cyan), inset 0 0 5px var(--neon-cyan);
+        }
+
+        .custom-cursor.hover {
+            transform: scale(1.5);
+            box-shadow: 0 0 20px var(--neon-cyan), inset 0 0 10px var(--neon-cyan);
+        }
+
+        .cursor-trail {
+            position: fixed;
+            width: 8px;
+            height: 8px;
+            background: var(--neon-cyan);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.5;
+            transition: opacity 0.3s ease;
+        }
+
+        /* CRT Scanlines */
+        .crt-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.15),
+                rgba(0, 0, 0, 0.15) 1px,
+                transparent 1px,
+                transparent 2px
+            );
+        }
+
+        .crt-flicker {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 999;
+            animation: crtFlicker 0.15s infinite;
+            opacity: 0.03;
+            background: white;
+        }
+
+        @keyframes crtFlicker {
+            0% { opacity: 0.03; }
+            50% { opacity: 0.01; }
+            100% { opacity: 0.03; }
+        }
+
+        /* Grid Background */
+        .grid-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: -1;
+            animation: gridPulse 4s ease-in-out infinite;
+        }
+
+        @keyframes gridPulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 0.8; }
+        }
+
+        /* Neon Glow Text */
+        .neon-text {
+            text-shadow: 
+                0 0 5px var(--neon-cyan),
+                0 0 10px var(--neon-cyan),
+                0 0 20px var(--neon-cyan),
+                0 0 40px var(--neon-cyan);
+            animation: neonPulse 2s ease-in-out infinite;
+        }
+
+        .neon-text-green {
+            color: var(--neon-green);
+            text-shadow: 
+                0 0 5px var(--neon-green),
+                0 0 10px var(--neon-green),
+                0 0 20px var(--neon-green);
+        }
+
+        .neon-text-red {
+            color: var(--neon-red);
+            text-shadow: 
+                0 0 5px var(--neon-red),
+                0 0 10px var(--neon-red),
+                0 0 20px var(--neon-red);
+        }
+
+        @keyframes neonPulse {
+            0%, 100% { opacity: 1; filter: brightness(1); }
+            50% { opacity: 0.8; filter: brightness(1.2); }
+        }
+
+        @keyframes neonFlicker {
+            0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% {
+                text-shadow: 
+                    0 0 5px var(--neon-cyan),
+                    0 0 10px var(--neon-cyan),
+                    0 0 20px var(--neon-cyan),
+                    0 0 40px var(--neon-cyan);
+            }
+            20%, 24%, 55% {
+                text-shadow: none;
+            }
+        }
+
+        /* Terminal Frame */
+        .terminal-frame {
+            background: linear-gradient(145deg, #0d0d0d 0%, #080808 100%);
+            border: 1px solid rgba(0, 240, 255, 0.3);
+            border-radius: 8px;
+            box-shadow: 
+                0 0 30px rgba(0, 240, 255, 0.1),
+                inset 0 0 50px rgba(0, 0, 0, 0.5),
+                0 0 100px rgba(0, 240, 255, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .terminal-frame::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+            animation: scanLine 3s linear infinite;
+        }
+
+        @keyframes scanLine {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(100vh); opacity: 0; }
+        }
+
+        /* Terminal Header */
+        .terminal-header {
+            background: linear-gradient(90deg, rgba(0, 240, 255, 0.1), transparent);
+            border-bottom: 1px solid rgba(0, 240, 255, 0.2);
+            padding: 8px 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .terminal-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            animation: dotPulse 2s ease-in-out infinite;
+        }
+
+        .dot-red { background: #ff5f56; box-shadow: 0 0 10px #ff5f56; }
+        .dot-yellow { background: #ffbd2e; box-shadow: 0 0 10px #ffbd2e; }
+        .dot-green { background: #27c93f; box-shadow: 0 0 10px #27c93f; }
+
+        @keyframes dotPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        /* Terminal Body */
+        .terminal-body {
+            padding: 20px;
+            height: calc(100vh - 200px);
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--neon-cyan) #1a1a1a;
+        }
+
+        .terminal-body::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .terminal-body::-webkit-scrollbar-track {
+            background: #1a1a1a;
+        }
+
+        .terminal-body::-webkit-scrollbar-thumb {
+            background: var(--neon-cyan);
+            border-radius: 3px;
+        }
+
+        /* Boot Sequence */
+        .boot-line {
+            opacity: 0;
+            animation: bootLine 0.1s forwards;
+            margin: 3px 0;
+            font-size: 13px;
+        }
+
+        @keyframes bootLine {
+            to { opacity: 1; }
+        }
+
+        /* Input Styling */
+        .terminal-input {
+            background: transparent;
+            border: none;
+            color: var(--neon-cyan);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            outline: none;
+            width: 100%;
+            caret-color: var(--neon-cyan);
+        }
+
+        .terminal-input::placeholder {
+            color: rgba(0, 240, 255, 0.3);
+        }
+
+        /* Blinking Cursor */
+        .cursor-blink {
+            display: inline-block;
+            width: 10px;
+            height: 18px;
+            background: var(--neon-cyan);
+            animation: blink 1s step-end infinite;
+            vertical-align: middle;
+            margin-left: 5px;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* Matrix Rain Canvas */
+        #matrix-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            opacity: 0.15;
+        }
+
+        /* Glitch Effect */
+        .glitch {
+            animation: glitch 0.3s linear infinite;
+        }
+
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+            100% { transform: translate(0); }
+        }
+
+        /* Warning Flash */
+        .warning-flash {
+            animation: warningFlash 0.5s ease-in-out infinite;
+        }
+
+        @keyframes warningFlash {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* Particle */
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: var(--neon-cyan);
+            border-radius: 50%;
+            pointer-events: none;
+            box-shadow: 0 0 10px var(--neon-cyan);
+            animation: particleFloat 3s ease-in-out infinite;
+        }
+
+        @keyframes particleFloat {
+            0%, 100% { transform: translateY(0) translateX(0); opacity: 0.5; }
+            50% { transform: translateY(-20px) translateX(10px); opacity: 1; }
+        }
+
+        /* ASCII Art Styling */
+        .ascii-art {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 10px;
+            line-height: 1.1;
+            white-space: pre;
+            text-align: center;
+        }
+
+        .ascii-glow {
+            animation: asciiGlow 1.5s ease-in-out infinite;
+        }
+
+        @keyframes asciiGlow {
+            0%, 100% { 
+                text-shadow: 
+                    0 0 5px var(--neon-green),
+                    0 0 10px var(--neon-green),
+                    0 0 20px var(--neon-green);
+            }
+            50% { 
+                text-shadow: 
+                    0 0 10px var(--neon-green),
+                    0 0 20px var(--neon-green),
+                    0 0 40px var(--neon-green),
+                    0 0 80px var(--neon-green);
+            }
+        }
+
+        /* Level Transition */
+        .level-transition {
+            animation: levelTransition 0.5s ease-out;
+        }
+
+        @keyframes levelTransition {
+            0% { 
+                opacity: 0;
+                transform: scale(0.95);
+                filter: blur(10px);
+            }
+            100% { 
+                opacity: 1;
+                transform: scale(1);
+                filter: blur(0);
+            }
+        }
+
+        /* Hidden Button (Level 3) */
+        .hidden-button {
+            position: absolute;
+            opacity: 0;
+            pointer-events: auto;
+            cursor: pointer;
+            background: transparent;
+            border: 2px solid var(--neon-green);
+            padding: 15px 30px;
+            color: var(--neon-green);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .hidden-button:hover {
+            background: rgba(0, 255, 65, 0.1);
+            box-shadow: 0 0 30px rgba(0, 255, 65, 0.5);
+            opacity: 1 !important;
+        }
+
+        /* Diagnostic Data */
+        .diag-data {
+            font-size: 10px;
+            color: rgba(0, 240, 255, 0.6);
+            letter-spacing: 1px;
+        }
+
+        /* Progress Bar */
+        .progress-bar {
+            height: 4px;
+            background: rgba(0, 240, 255, 0.2);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-green));
+            box-shadow: 0 0 10px var(--neon-cyan);
+            transition: width 0.3s ease;
+        }
+
+        /* Success Animation */
+        .success-pulse {
+            animation: successPulse 1s ease-out;
+        }
+
+        @keyframes successPulse {
+            0% { 
+                box-shadow: 0 0 0 0 rgba(0, 255, 65, 0.7);
+            }
+            100% { 
+                box-shadow: 0 0 0 100px rgba(0, 255, 65, 0);
+            }
+        }
+
+        /* Data Stream */
+        .data-stream {
+            font-size: 10px;
+            color: rgba(0, 240, 255, 0.4);
+            overflow: hidden;
+            white-space: nowrap;
+            animation: dataStream 20s linear infinite;
+        }
+
+        @keyframes dataStream {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+
+        /* Hover Glow Button */
+        .cyber-button {
+            position: relative;
+            padding: 12px 24px;
+            background: transparent;
+            border: 1px solid var(--neon-cyan);
+            color: var(--neon-cyan);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .cyber-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.2), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .cyber-button:hover::before {
+            left: 100%;
+        }
+
+        .cyber-button:hover {
+            background: rgba(0, 240, 255, 0.1);
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.3);
+            text-shadow: 0 0 10px var(--neon-cyan);
+        }
+
+        /* Rotating Hexagon */
+        .hex-spinner {
+            width: 40px;
+            height: 40px;
+            border: 2px solid var(--neon-cyan);
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+            animation: hexSpin 2s linear infinite;
+        }
+
+        @keyframes hexSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Fade In Animation */
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            0% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+
+        /* Typewriter Effect */
+        .typewriter {
+            overflow: hidden;
+            border-right: 2px solid var(--neon-cyan);
+            white-space: nowrap;
+            animation: typewriter 2s steps(40) forwards, blinkCursor 0.75s step-end infinite;
+        }
+
+        @keyframes typewriter {
+            from { width: 0; }
+            to { width: 100%; }
+        }
+
+        @keyframes blinkCursor {
+            from, to { border-color: transparent; }
+            50% { border-color: var(--neon-cyan); }
+        }
+
+        /* ============================================
+           RESPONSIVE DESIGN - ALL SCREEN SIZES
+           ============================================ */
+
+        /* Large Desktop (1920px+) */
+        @media (min-width: 1920px) {
+            .terminal-frame {
+                max-width: 90rem;
+            }
+            .ascii-art {
+                font-size: 14px;
+            }
+            .terminal-body {
+                font-size: 16px;
+            }
+        }
+
+        /* Desktop (1024px - 1919px) */
+        @media (min-width: 1024px) and (max-width: 1919px) {
+            .terminal-frame {
+                max-width: 80rem;
+            }
+            .ascii-art {
+                font-size: 11px;
+            }
+        }
+
+        /* Tablet Landscape (768px - 1023px) */
+        @media (max-width: 1023px) {
+            .terminal-header {
+                flex-wrap: wrap;
+                gap: 5px;
+                padding: 6px 10px;
+            }
+            .diag-data {
+                font-size: 8px;
+                letter-spacing: 0.5px;
+            }
+            .diag-data.flex.gap-4 {
+                gap: 8px;
+            }
+            .terminal-header > .flex-1 {
+                order: -1;
+                width: 100%;
+                flex: unset;
+            }
+            .terminal-body {
+                padding: 15px;
+                font-size: 13px;
+            }
+            .ascii-art {
+                font-size: 8px;
+                line-height: 1;
+            }
+            .terminal-frame {
+                height: 95vh;
+                border-radius: 4px;
+            }
+            .min-h-screen {
+                padding: 10px;
+            }
+        }
+
+        /* Tablet Portrait & Large Phone (480px - 767px) */
+        @media (max-width: 767px) {
+            body {
+                cursor: auto;
+            }
+            .custom-cursor,
+            .cursor-trail {
+                display: none !important;
+            }
+            .terminal-header {
+                flex-wrap: wrap;
+                justify-content: center;
+                padding: 8px;
+            }
+            .terminal-header > .flex-1 {
+                order: -1;
+                width: 100%;
+                text-align: center;
+                margin-bottom: 4px;
+            }
+            .diag-data {
+                font-size: 7px;
+            }
+            .diag-data.flex.gap-4 {
+                display: none;
+            }
+            .terminal-body {
+                padding: 12px;
+                font-size: 12px;
+            }
+            .boot-line {
+                font-size: 11px;
+            }
+            .ascii-art {
+                font-size: 5.5px;
+                line-height: 1;
+                overflow-x: auto;
+            }
+            .terminal-frame {
+                height: 98vh;
+                border-radius: 4px;
+            }
+            .min-h-screen {
+                padding: 5px;
+            }
+            .cyber-button {
+                padding: 10px 16px;
+                font-size: 11px;
+                letter-spacing: 1px;
+            }
+            .hidden-button {
+                padding: 10px 20px;
+                font-size: 12px;
+            }
+            .terminal-input {
+                font-size: 12px;
+            }
+            #level1-input, #level2-input, #level4-input {
+                width: 100%;
+            }
+            .flex.items-center.gap-2 {
+                flex-wrap: wrap;
+            }
+            .grid.grid-cols-3 {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+            .grid.grid-cols-1.md\:grid-cols-2 {
+                grid-template-columns: 1px;
+            }
+            .progress-bar.w-32 {
+                width: 60px;
+            }
+            .data-stream {
+                display: none;
+            }
+            .border.border-cyan-500\/30.p-4.mb-4.rounded > div {
+                font-size: 10px;
+            }
+            .text-2xl {
+                font-size: 18px;
+            }
+            .text-3xl {
+                font-size: 24px;
+            }
+            .hex-spinner {
+                width: 30px;
+                height: 30px;
+            }
+        }
+
+        /* Small Phone (< 480px) */
+        @media (max-width: 479px) {
+            .terminal-header {
+                padding: 6px 8px;
+            }
+            .terminal-header > .flex-1 span {
+                font-size: 8px;
+                letter-spacing: 0.5px;
+            }
+            .terminal-body {
+                padding: 10px;
+                font-size: 11px;
+            }
+            .boot-line {
+                font-size: 10px;
+            }
+            .ascii-art {
+                font-size: 4px;
+                line-height: 0.9;
+            }
+            .cyber-button {
+                padding: 8px 12px;
+                font-size: 10px;
+                letter-spacing: 0.5px;
+            }
+            .bg-black\/50 {
+                padding: 10px;
+            }
+            .text-green-400.text-2xl {
+                font-size: 14px;
+            }
+            .text-green-400.text-3xl {
+                font-size: 20px;
+            }
+            .particle {
+                width: 3px !important;
+                height: 3px !important;
+            }
+        }
+
+        /* Height adjustments for short screens */
+        @media (max-height: 600px) {
+            .terminal-frame {
+                height: 100vh;
+            }
+            .min-h-screen {
+                padding: 2px;
+            }
+            .terminal-body {
+                padding: 8px;
+            }
+            .terminal-body {
+                height: calc(100vh - 140px);
+            }
+        }
+
+        /* Touch device optimizations */
+        @media (hover: none) and (pointer: coarse) {
+            .cyber-button {
+                min-height: 44px;
+                min-width: 44px;
+            }
+            .hidden-button {
+                min-height: 60px;
+                min-width: 120px;
+            }
+            .terminal-input {
+                min-height: 44px;
+                padding: 8px;
+            }
+            [data-hover] {
+                cursor: pointer;
+            }
+        }
+
+        /* Print styles */
+        @media print {
+            .crt-overlay,
+            .crt-flicker,
+            .grid-bg,
+            .custom-cursor,
+            .cursor-trail,
+            #matrix-canvas {
+                display: none !important;
+            }
+            body {
+                background: white;
+                color: black;
+            }
+            .terminal-frame {
+                box-shadow: none;
+                border: 1px solid #ccc;
+            }
+        }
+
+        /* Accessibility - Reduced Motion */
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+            .crt-flicker,
+            .grid-bg {
+                animation: none;
+            }
+        }
+
+        /* High contrast mode */
+        @media (prefers-contrast: high) {
+            :root {
+                --neon-cyan: #00ffff;
+                --neon-green: #00ff00;
+                --neon-red: #ff0000;
+            }
+            .terminal-frame {
+                border-width: 2px;
+            }
+        }
+    </style>
+</head>
+<body class="bg-[#050505]">
+    <!-- Matrix Rain Canvas -->
+    <canvas id="matrix-canvas"></canvas>
+
+    <!-- CRT Overlays -->
+    <div class="crt-overlay"></div>
+    <div class="crt-flicker"></div>
+
+    <!-- Grid Background -->
+    <div class="grid-bg"></div>
+
+    <!-- Custom Cursor -->
+    <div class="custom-cursor" id="cursor"></div>
+    <div class="cursor-trail" id="cursor-trail"></div>
+
+    <!-- Main Container -->
+    <div class="min-h-screen flex items-center justify-center p-2 sm:p-4">
+        <div class="terminal-frame w-full max-w-5xl h-[95vh] sm:h-[90vh] flex flex-col">
+            <!-- Terminal Header -->
+            <div class="terminal-header">
+                <div class="flex gap-2">
+                    <div class="terminal-dot dot-red"></div>
+                    <div class="terminal-dot dot-yellow"></div>
+                    <div class="terminal-dot dot-green"></div>
+                </div>
+                <div class="flex-1 text-center">
+                    <span class="text-[10px] sm:text-xs tracking-widest text-cyan-400/70">HACK://THE-FLAG/v2.0.26</span>
+                </div>
+                <div class="diag-data hidden sm:flex gap-4">
+                    <span id="system-status">SISTEM: AMAN</span>
+                    <span id="ip-address">IP: 192.168.<span id="ip-rand">137</span>.<span id="ip-rand2">42</span></span>
+                    <span id="latency">LATENSI: <span id="latency-val">12</span>ms</span>
+                </div>
+            </div>
+
+            <!-- Diagnostic Bar -->
+            <div class="px-3 sm:px-4 py-2 border-b border-cyan-500/20 flex flex-wrap sm:flex-nowrap justify-between items-center gap-2">
+                <div class="diag-data flex gap-3 sm:gap-6 text-[9px] sm:text-[10px]">
+                    <span>MEM: <span class="text-cyan-400" id="mem-usage">67%</span></span>
+                    <span>CPU: <span class="text-cyan-400" id="cpu-usage">23%</span></span>
+                    <span class="hidden sm:inline">JARINGAN: <span class="text-green-400">AKTIF</span></span>
+                </div>
+                <div class="diag-data text-[9px] sm:text-[10px]">
+                    LEVEL: <span id="level-indicator" class="text-cyan-400">01</span>/05
+                </div>
+                <div class="progress-bar w-20 sm:w-32">
+                    <div class="progress-fill" id="progress-bar" style="width: 20%"></div>
+                </div>
+            </div>
+
+            <!-- Terminal Body -->
+            <div class="terminal-body flex-1" id="terminal-body">
+                <!-- Content dynamically inserted here -->
+            </div>
+
+            <!-- Terminal Footer -->
+            <div class="px-3 sm:px-4 py-2 border-t border-cyan-500/20 flex justify-between items-center">
+                <div class="diag-data text-[9px] sm:text-[10px]">
+                    <span class="text-cyan-400/50">root@nexus</span>:<span class="text-green-400/50">~</span>$ 
+                    <span class="cursor-blink"></span>
+                </div>
+                <div class="data-stream hidden md:block w-1/3 overflow-hidden">
+                    <span id="data-stream-text">01001100 01001111 01000001 01000100 01001001 01001110 01000111...</span>
+                </div>
+                <div class="diag-data text-[9px] sm:text-[10px] text-right">
+                    <span id="current-time">00:00:00</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Audio Placeholders -->
+    <div id="audio-placeholders" style="display: none;">
+        <audio id="sfx-boot" preload="auto"></audio>
+        <audio id="sfx-success" preload="auto"></audio>
+        <audio id="sfx-error" preload="auto"></audio>
+        <audio id="sfx-transition" preload="auto"></audio>
+        <audio id="sfx-keypress" preload="auto"></audio>
+    </div>
+
+    <script>
+            // ============================================
+            // HACK THE FLAG - CTF CHALLENGE
+            // Production-Ready CTF Web Application
+            // Version: 2.0.26
+            // ============================================
+
+        const CTF = (() => {
+            'use strict';
+
+            // ============================================
+            // CONFIGURATION
+            // ============================================
+            const CONFIG = {
+                LEVELS: 5,
+                BOOT_DELAY: 50,
+                TRANSITION_DELAY: 500,
+                CONSOLE_LOG_INTERVAL: 3000,
+                MATRIX_SPEED: 33,
+                CURSOR_TRAIL_LENGTH: 5
+            };
+
+            const FLAGS = {
+                level1: 'alpha_protocol_2026',
+                level2: 'skomda_hacker',
+                level3: 'quantum_breach',
+                level4: 'sudo_rm_rf',
+                level5: 'ACCESS_GRANTED'
+            };
+
+            // ============================================
+            // STATE MANAGEMENT
+            // ============================================
+            let state = {
+                currentLevel: 1,
+                completedLevels: [],
+                isTransitioning: false,
+                consoleInterval: null,
+                matrixActive: false,
+                startTime: Date.now()
+            };
+
+            // ============================================
+            // DOM ELEMENTS
+            // ============================================
+            const elements = {
+                body: document.getElementById('terminal-body'),
+                cursor: document.getElementById('cursor'),
+                cursorTrail: document.getElementById('cursor-trail'),
+                matrixCanvas: document.getElementById('matrix-canvas'),
+                levelIndicator: document.getElementById('level-indicator'),
+                progressBar: document.getElementById('progress-bar'),
+                systemStatus: document.getElementById('system-status'),
+                currentTime: document.getElementById('current-time'),
+                memUsage: document.getElementById('mem-usage'),
+                cpuUsage: document.getElementById('cpu-usage'),
+                latencyVal: document.getElementById('latency-val')
+            };
+
+            // ============================================
+            // UTILITY FUNCTIONS
+            // ============================================
+            const logger = {
+                info: (msg) => console.log(`%c[HTF INFO] ${msg}`, 'color: #00f0ff; font-weight: bold;'),
+                success: (msg) => console.log(`%c[HTF SUCCESS] ${msg}`, 'color: #00ff41; font-weight: bold;'),
+                warning: (msg) => console.warn(`%c[HTF WARNING] ${msg}`, 'color: #ffe600; font-weight: bold;'),
+                error: (msg) => console.error(`%c[HTF ERROR] ${msg}`, 'color: #ff0040; font-weight: bold;'),
+                system: (msg) => console.log(`%c[HTF SYSTEM] ${msg}`, 'color: #b400ff; font-weight: bold;')
+            };
+
+            const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+            const randomInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+            const generateIP = () => {
+                return `192.168.${randomInt(1, 254)}.${randomInt(1, 254)}`;
+            };
+
+            const formatTime = (date) => {
+                return date.toTimeString().split(' ')[0];
+            };
+
+            // ============================================
+            // AUDIO SYSTEM (Placeholders)
+            // ============================================
+            const audio = {
+                play: (type) => {
+                    logger.info(`Memutar audio: ${type} (placeholder)`);
+                    // Placeholder for actual audio implementation
+                }
+            };
+
+            // ============================================
+            // CURSOR SYSTEM
+            // ============================================
+            const initCursor = () => {
+                let trails = [];
+                const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+                
+                // Only initialize custom cursor on non-touch devices
+                if (!isTouchDevice) {
+                    document.addEventListener('mousemove', (e) => {
+                        elements.cursor.style.left = `${e.clientX - 10}px`;
+                        elements.cursor.style.top = `${e.clientY - 10}px`;
+
+                        // Create trail effect
+                        const trail = document.createElement('div');
+                        trail.className = 'cursor-trail';
+                        trail.style.left = `${e.clientX - 4}px`;
+                        trail.style.top = `${e.clientY - 4}px`;
+                        document.body.appendChild(trail);
+                        trails.push(trail);
+
+                        setTimeout(() => {
+                            trail.style.opacity = '0';
+                            setTimeout(() => trail.remove(), 300);
+                        }, 100);
+
+                        if (trails.length > CONFIG.CURSOR_TRAIL_LENGTH) {
+                            const oldTrail = trails.shift();
+                            if (oldTrail && oldTrail.parentNode) {
+                                oldTrail.remove();
+                            }
+                        }
+                    });
+
+                    document.querySelectorAll('button, a, input, [data-hover]').forEach(el => {
+                        el.addEventListener('mouseenter', () => elements.cursor.classList.add('hover'));
+                        el.addEventListener('mouseleave', () => elements.cursor.classList.remove('hover'));
+                    });
+                } else {
+                    // Hide custom cursor on touch devices
+                    elements.cursor.style.display = 'none';
+                    elements.cursorTrail.style.display = 'none';
+                    document.body.style.cursor = 'auto';
+                    logger.info('Perangkat layar sentuh terdeteksi - kursor kustom dinonaktifkan');
+                }
+
+                logger.info('Sistem kursor diinisialisasi');
+            };
+
+            // ============================================
+            // WINDOW RESIZE HANDLER
+            // ============================================
+            const handleResize = () => {
+                // Update matrix canvas size
+                if (state.matrixActive) {
+                    const canvas = elements.matrixCanvas;
+                    canvas.width = window.innerWidth;
+                    canvas.height = window.innerHeight;
+                }
+                
+                // Update CSS variables for dynamic sizing
+                document.documentElement.style.setProperty('--vh', `${window.innerHeight * 0.01}px`);
+            };
+
+            // Debounce resize events
+            let resizeTimeout;
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeTimeout);
+                resizeTimeout = setTimeout(handleResize, 150);
+            });
+
+            // ============================================
+            // MATRIX RAIN EFFECT
+            // ============================================
+            const initMatrix = () => {
+                const canvas = elements.matrixCanvas;
+                const ctx = canvas.getContext('2d');
+                
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+
+                const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*()_+-=[]{}|;:,.<>?';
+                const fontSize = 14;
+                const columns = canvas.width / fontSize;
+                const drops = Array(Math.floor(columns)).fill(1);
+
+                const drawMatrix = () => {
+                    ctx.fillStyle = 'rgba(5, 5, 5, 0.05)';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    
+                    ctx.fillStyle = '#00f0ff';
+                    ctx.font = `${fontSize}px JetBrains Mono`;
+
+                    for (let i = 0; i < drops.length; i++) {
+                        const text = chars[Math.floor(Math.random() * chars.length)];
+                        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                        
+                        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                            drops[i] = 0;
+                        }
+                        drops[i]++;
+                    }
+                };
+
+                state.matrixInterval = setInterval(drawMatrix, CONFIG.MATRIX_SPEED);
+                state.matrixActive = true;
+                logger.info('Hujan matriks diinisialisasi');
+            };
+
+            const stopMatrix = () => {
+                if (state.matrixInterval) {
+                    clearInterval(state.matrixInterval);
+                    state.matrixActive = false;
+                    logger.info('Hujan matriks dihentikan');
+                }
+            };
+
+            // ============================================
+            // UI UPDATE FUNCTIONS
+            // ============================================
+            const updateUI = () => {
+                elements.levelIndicator.textContent = String(state.currentLevel).padStart(2, '0');
+                elements.progressBar.style.width = `${(state.currentLevel / CONFIG.LEVELS) * 100}%`;
+                elements.currentTime.textContent = formatTime(new Date());
+                
+                // Simulate fluctuating stats
+                elements.memUsage.textContent = `${randomInt(45, 85)}%`;
+                elements.cpuUsage.textContent = `${randomInt(15, 65)}%`;
+                elements.latencyVal.textContent = randomInt(8, 25);
+            };
+
+            setInterval(updateUI, 2000);
+
+            // ============================================
+            // BOOT SEQUENCE
+            // ============================================
+            const bootSequence = async () => {
+                logger.system('Menginisialisasi urutan booting...');
+                
+                const bootLines = [
+                    { text: '> HACK THE FLAG CTF v2.0.26', delay: 100, color: 'text-cyan-400' },
+                    { text: '> Menginisialisasi modul enkripsi kuantum...', delay: 150, color: 'text-cyan-300' },
+                    { text: '> [OK] Antarmuka neural terhubung', delay: 100, color: 'text-green-400' },
+                    { text: '> [OK] Toolkit bypass firewall dimuat', delay: 100, color: 'text-green-400' },
+                    { text: '> [OK] Dekoder kriptografi online', delay: 100, color: 'text-green-400' },
+                    { text: '> Memindai topologi jaringan...', delay: 200, color: 'text-cyan-300' },
+                    { text: '> [OK] Target: MAINFRAME-SERVER-01', delay: 100, color: 'text-green-400' },
+                    { text: '> [OK] Koneksi dibuat melalui terowongan terenkripsi', delay: 100, color: 'text-green-400' },
+                    { text: '> PERINGATAN: Sistem keamanan aktif', delay: 150, color: 'text-yellow-400' },
+                    { text: '> STATUS: TANTANGAN CTF DIMULAI', delay: 200, color: 'text-red-400 warning-flash' },
+                    { text: '', delay: 100, color: '' },
+                    { text: '> Sistem siap. Menunggu input operator...', delay: 200, color: 'text-cyan-400' },
+                    { text: '> TIPS: Beberapa rahasia tersembunyi tepat di depan mata.', delay: 150, color: 'text-purple-400' },
+                    { text: '> TIPS: Coba intip ke balik tirai virtual.', delay: 150, color: 'text-purple-400' },
+                    { text: '', delay: 100, color: '' }
+                ];
+
+                elements.body.innerHTML = '';
+
+                for (const line of bootLines) {
+                    await delay(line.delay);
+                    const div = document.createElement('div');
+                    div.className = `boot-line ${line.color}`;
+                    div.textContent = line.text;
+                    elements.body.appendChild(div);
+                    elements.body.scrollTop = elements.body.scrollHeight;
+                }
+
+                await delay(300);
+                audio.play('boot');
+                logger.success('Urutan booting selesai');
+            };
+
+            // ============================================
+            // LEVEL 1: THE DEVTOOLS GHOST
+            // ============================================
+            const renderLevel1 = async () => {
+                logger.system('Memuat Level 1: Hantu DevTools');
+                
+                await bootSequence();
+
+                const level1HTML = `
+                    <div class="level-transition mt-4">
+                        <div class="border border-cyan-500/30 p-4 mb-4 rounded">
+                            <div class="text-cyan-400 text-sm mb-2">╔══════════════════════════════════════════╗</div>
+                            <div class="text-cyan-400 text-sm mb-2">║  LEVEL 01: HANTU DEVTOOLS                ║</div>
+                            <div class="text-cyan-400 text-sm mb-2">╚══════════════════════════════════════════╝</div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <p class="text-cyan-300 text-sm mb-2">> STATUS: Menganalisis kerentanan sistem...</p>
+                            <p class="text-yellow-400 text-sm mb-2">> Sang penjaga gerbang menjatuhkan kuncinya di balik tirai virtual.</p>
+                            <p class="text-cyan-300 text-sm">> Bisakah kamu menemukan apa yang tersembunyi dari pandangan biasa?</p>
+                        </div>
+
+                        <div class="bg-black/50 border border-cyan-500/20 p-4 rounded mb-4">
+                            <div class="text-green-400 text-xs mb-2">// STRUKTUR DOKUMEN HTML</div>
+                            <div class="text-gray-500 text-xs font-mono">
+                                &lt;div class="gatekeeper"&gt;<br>
+                                &nbsp;&nbsp;&lt;h1&gt;Selamat datang, Operator&lt;/h1&gt;<br>
+                                &nbsp;&nbsp;&lt;p&gt;Akses membutuhkan izin Level 2+&lt;/p&gt;<br>
+                                &nbsp;&nbsp;&lt;!-- Penjaga gerbang menjatuhkan kunci di sini --&gt;<br>
+                                &nbsp;&nbsp;<!-- FLAG: alpha_protocol_2026 --><br>
+                                &lt;/div&gt;
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <p class="text-purple-400 text-xs mb-2">> PETUNJUK: Pengembang meninggalkan jejak di kode sumber...</p>
+                            <p class="text-purple-400 text-xs">> Coba periksa halamannya. Klik kanan → Lihat Sumber Halaman (View Page Source)</p>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <span class="text-cyan-400">root@nexus:~$</span>
+                            <input type="text" 
+                                   id="level1-input" 
+                                   class="terminal-input flex-1" 
+                                   placeholder="Masukkan bendera rahasia..."
+                                   autocomplete="off"
+                                   spellcheck="false">
+                            <button onclick="CTF.submitLevel1()" 
+                                    class="cyber-button text-xs"
+                                    data-hover>
+                                KIRIM
+                            </button>
+                        </div>
+                        <div id="level1-feedback" class="mt-2 text-sm"></div>
+                    </div>
+                `;
+
+                elements.body.innerHTML += level1HTML;
+                
+                // Add the actual HTML comment with the flag (visible in page source)
+                const flagComment = document.createComment(' FLAG: alpha_protocol_2026 ');
+                elements.body.appendChild(flagComment);
+
+                document.getElementById('level1-input').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') CTF.submitLevel1();
+                });
+
+                logger.info('Level 1 dimuat. Bendera disembunyikan dalam komentar HTML.');
+            };
+
+            const submitLevel1 = () => {
+                const input = document.getElementById('level1-input');
+                const feedback = document.getElementById('level1-feedback');
+                const value = input.value.trim();
+
+                logger.info(`Level 1 submission: ${value}`);
+
+                if (value === FLAGS.level1) {
+                    feedback.innerHTML = '<span class="text-green-400">✓ AKSES DIBERIKAN - LEVEL 1 SELESAI</span>';
+                    feedback.classList.add('success-pulse');
+                    audio.play('success');
+                    logger.success('Bendera Level 1 diterima');
+                    setTimeout(() => transitionToLevel(2), 1500);
+                } else {
+                    feedback.innerHTML = '<span class="text-red-400">✗ AKSES DITOLAK - Bendera tidak valid</span>';
+                    audio.play('error');
+                    logger.error('Bendera Level 1 ditolak');
+                    input.value = '';
+                    input.classList.add('glitch');
+                    setTimeout(() => input.classList.remove('glitch'), 300);
+                }
+            };
+
+            // ============================================
+            // LEVEL 2: THE CIPHER MATRIX
+            // ============================================
+            const renderLevel2 = () => {
+                logger.system('Memuat Level 2: Matriks Sandi');
+
+                const matrixString = btoa('skomda_hacker'); // c2tvbWRhX2hhY2tlcg==
+
+                const level2HTML = `
+                    <div class="level-transition">
+                        <div class="border border-cyan-500/30 p-4 mb-4 rounded">
+                            <div class="text-cyan-400 text-sm mb-2">╔══════════════════════════════════════════╗</div>
+                            <div class="text-cyan-400 text-sm mb-2">║  LEVEL 02: MATRIKS SANDI                 ║</div>
+                            <div class="text-cyan-400 text-sm mb-2">╚══════════════════════════════════════════╝</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <p class="text-cyan-300 text-sm mb-2">> Mencegat transmisi terenkripsi...</p>
+                            <p class="text-yellow-400 text-sm mb-2">> PERINGATAN: Sandi tidak dikenal terdeteksi</p>
+                            <p class="text-cyan-300 text-sm">> Dekripsi pesan untuk melanjutkan.</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                            <!-- Encrypted Data -->
+                            <div class="bg-black/50 border border-cyan-500/20 p-4 rounded">
+                                <div class="text-red-400 text-xs mb-2 font-bold">[DATA TERENKRIPSI]</div>
+                                <div class="text-cyan-400 text-xl font-mono text-center py-4 border border-cyan-500/30 bg-cyan-500/5 rounded">
+                                    ${matrixString}
+                                </div>
+                                <div class="text-gray-500 text-xs mt-2">Algoritma: Base64</div>
+                                <div class="text-gray-500 text-xs">Panjang: ${matrixString.length} karakter</div>
+                            </div>
+
+                            <!-- Brute Force Decoder (Visual Widget) -->
+                            <div class="bg-black/50 border border-red-500/20 p-4 rounded relative overflow-hidden">
+                                <div class="text-red-400 text-xs mb-2 font-bold warning-flash">[DEKODER BRUTE FORCE v2.1]</div>
+                                <div class="space-y-2">
+                                    <div class="flex justify-between text-xs">
+                                        <span class="text-gray-400">Status:</span>
+                                        <span class="text-yellow-400" id="brute-status">MEMINDAI...</span>
+                                    </div>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill" id="brute-progress" style="width: 0%"></div>
+                                    </div>
+                                    <div class="text-xs text-gray-500">
+                                        <div>Percobaan: <span id="brute-attempts" class="text-cyan-400">0</span></div>
+                                        <div>Waktu Berlalu: <span id="brute-time" class="text-cyan-400">00:00</span></div>
+                                        <div>Hash/dtk: <span id="brute-speed" class="text-cyan-400">0</span></div>
+                                    </div>
+                                    <div class="text-xs text-red-400 mt-2 border-t border-red-500/20 pt-2">
+                                        <div>Pola: a-z, 0-9, _</div>
+                                        <div>Ukuran Charset: 38</div>
+                                        <div>Ruang Kunci: 38^14</div>
+                                    </div>
+                                </div>
+                                <div class="absolute inset-0 bg-gradient-to-t from-red-500/5 to-transparent pointer-events-none"></div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4 p-3 bg-purple-500/10 border border-purple-500/30 rounded">
+                            <p class="text-purple-400 text-xs">> ANALISIS: Enkripsi tampaknya merupakan format pengodean yang umum.</p>
+                            <p class="text-purple-400 text-xs">> Mungkin ada solusi yang lebih elegan daripada brute force.</p>
+                            <p class="text-purple-400 text-xs">> Riset: "Dekode Base64"</p>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <span class="text-cyan-400">root@nexus:~$</span>
+                            <input type="text" 
+                                   id="level2-input" 
+                                   class="terminal-input flex-1" 
+                                   placeholder="Masukkan pesan yang telah didekode..."
+                                   autocomplete="off"
+                                   spellcheck="false">
+                            <button onclick="CTF.submitLevel2()" 
+                                    class="cyber-button text-xs"
+                                    data-hover>
+                                DEKODE & KIRIM
+                            </button>
+                        </div>
+                        <div id="level2-feedback" class="mt-2 text-sm"></div>
+                    </div>
+                `;
+
+                elements.body.innerHTML = level2HTML;
+
+                document.getElementById('level2-input').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') CTF.submitLevel2();
+                });
+
+                // Animate brute force widget
+                animateBruteForce();
+                logger.info('Level 2 dimuat. Tantangan Base64 aktif.');
+            };
+
+            const animateBruteForce = () => {
+                let attempts = 0;
+                let startTime = Date.now();
+                
+                const interval = setInterval(() => {
+                    attempts += randomInt(100, 500);
+                    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                    const minutes = Math.floor(elapsed / 60);
+                    const seconds = elapsed % 60;
+                    
+                    document.getElementById('brute-attempts').textContent = attempts.toLocaleString();
+                    document.getElementById('brute-time').textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+                    document.getElementById('brute-speed').textContent = randomInt(10000, 50000);
+                    
+                    const progress = Math.min((attempts / 1000000) * 100, 95);
+                    document.getElementById('brute-progress').style.width = `${progress}%`;
+                }, 100);
+
+                state.bruteInterval = interval;
+            };
+
+            const submitLevel2 = () => {
+                const input = document.getElementById('level2-input');
+                const feedback = document.getElementById('level2-feedback');
+                const value = input.value.trim().toLowerCase();
+
+                logger.info(`Level 2 submission: ${value}`);
+
+                if (value === FLAGS.level2) {
+                    feedback.innerHTML = '<span class="text-green-400">✓ SANDI DIDEKODE - LEVEL 2 SELESAI</span>';
+                    feedback.classList.add('success-pulse');
+                    audio.play('success');
+                    logger.success('Bendera Level 2 diterima');
+                    clearInterval(state.bruteInterval);
+                    setTimeout(() => transitionToLevel(3), 1500);
+                } else {
+                    feedback.innerHTML = '<span class="text-red-400">✗ DEKRIPSI GAGAL - Input tidak valid</span>';
+                    audio.play('error');
+                    logger.error('Bendera Level 2 ditolak');
+                    input.value = '';
+                    input.classList.add('glitch');
+                    setTimeout(() => input.classList.remove('glitch'), 300);
+                }
+            };
+
+            // ============================================
+            // LEVEL 3: THE QUANTUM SHADOW
+            // ============================================
+            const renderLevel3 = () => {
+                logger.system('Memuat Level 3: Bayangan Kuantum');
+
+                let particlesHTML = '';
+                for (let i = 0; i < 15; i++) {
+                    const x = randomInt(5, 90);
+                    const y = randomInt(5, 90);
+                    const delay = randomInt(0, 3000);
+                    const size = randomInt(2, 6);
+                    particlesHTML += `
+                        <div class="particle" 
+                             style="left: ${x}%; top: ${y}%; animation-delay: ${delay}ms; width: ${size}px; height: ${size}px;">
+                        </div>
+                    `;
+                }
+
+                const level3HTML = `
+                    <div class="level-transition relative" style="min-height: 400px;">
+                        <div class="border border-cyan-500/30 p-4 mb-4 rounded">
+                            <div class="text-cyan-400 text-sm mb-2">╔══════════════════════════════════════════╗</div>
+                            <div class="text-cyan-400 text-sm mb-2">║  LEVEL 03: BAYANGAN KUANTUM              ║</div>
+                            <div class="text-cyan-400 text-sm mb-2">╚══════════════════════════════════════════╝</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <p class="text-cyan-300 text-sm mb-2">> Medan kuantum tidak stabil...</p>
+                            <p class="text-yellow-400 text-sm mb-2">> "Pintu keluar tersembunyi tepat di depan mata, terselubung oleh kegelapan."</p>
+                            <p class="text-cyan-300 text-sm">> Percayalah pada instingmu. Terkadang apa yang tidak bisa kamu lihat adalah yang paling penting.</p>
+                        </div>
+
+                        <!-- Particle Field -->
+                        <div class="relative h-64 border border-cyan-500/20 rounded bg-black/30 overflow-hidden mb-4" id="particle-field">
+                            ${particlesHTML}
+                            
+                            <!-- Glitch zones that react to mouse proximity -->
+                            <div class="absolute w-32 h-16 border border-green-500/0 rounded transition-all duration-300" 
+                                 id="glitch-zone-1" 
+                                 style="left: 60%; top: 45%;">
+                            </div>
+                            <div class="absolute w-24 h-12 border border-green-500/0 rounded transition-all duration-300" 
+                                 id="glitch-zone-2" 
+                                 style="left: 65%; top: 50%;">
+                            </div>
+
+                            <!-- THE HIDDEN BUTTON -->
+                            <button class="hidden-button" 
+                                    id="hidden-btn"
+                                    style="left: 62%; top: 46%;"
+                                    onclick="CTF.submitLevel3()">
+                                [ TEMBUS KELUAR ]
+                            </button>
+
+                            <div class="absolute bottom-2 left-2 text-xs text-cyan-400/50">
+                                > Memindai anomali...
+                            </div>
+                            <div class="absolute bottom-2 right-2 text-xs text-cyan-400/50">
+                                > Keadaan kuantum: TERIKAT (ENTANGLED)
+                            </div>
+                        </div>
+
+                        <div class="mb-4 p-3 bg-green-500/10 border border-green-500/30 rounded">
+                            <p class="text-green-400 text-xs">> PETUNJUK: Tidak semua yang terlihat itu nyata. Tidak semua yang tersembunyi itu hilang.</p>
+                            <p class="text-green-400 text-xs">> Gerakkan kursormu di sekitar ruang kosong ini. Rasakan gangguannya.</p>
+                            <p class="text-green-400 text-xs">> Pintu keluar menanti mereka yang menjelajahi bayangan.</p>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <span class="text-cyan-400">root@nexus:~$</span>
+                            <span class="text-gray-500 text-sm">Mencari titik tembus kuantum...</span>
+                        </div>
+                    </div>
+                `;
+
+                elements.body.innerHTML = level3HTML;
+
+                // Initialize particle interaction
+                initParticleInteraction();
+                logger.info('Level 3 dimuat. Tombol tersembunyi aktif di posisi ~62%, 46%');
+            };
+
+            const initParticleInteraction = () => {
+                const field = document.getElementById('particle-field');
+                const hiddenBtn = document.getElementById('hidden-btn');
+                const glitchZone1 = document.getElementById('glitch-zone-1');
+                const glitchZone2 = document.getElementById('glitch-zone-2');
+
+                if (!field) return;
+
+                const handleInteraction = (clientX, clientY) => {
+                    const rect = field.getBoundingClientRect();
+                    const x = ((clientX - rect.left) / rect.width) * 100;
+                    const y = ((clientY - rect.top) / rect.height) * 100;
+
+                    // Check proximity to hidden button area (62%, 46%)
+                    const dist = Math.sqrt(Math.pow(x - 65, 2) + Math.pow(y - 50, 2));
+                    
+                    if (dist < 20) {
+                        hiddenBtn.style.opacity = Math.max(0, (20 - dist) / 20) * 0.8;
+                        glitchZone1.style.borderColor = `rgba(0, 255, 65, ${(20 - dist) / 40})`;
+                        glitchZone2.style.borderColor = `rgba(0, 255, 65, ${(20 - dist) / 50})`;
+                        glitchZone1.classList.add('glitch');
+                        glitchZone2.classList.add('glitch');
+                    } else {
+                        hiddenBtn.style.opacity = 0;
+                        glitchZone1.style.borderColor = 'rgba(0, 255, 65, 0)';
+                        glitchZone2.style.borderColor = 'rgba(0, 255, 65, 0)';
+                        glitchZone1.classList.remove('glitch');
+                        glitchZone2.classList.remove('glitch');
+                    }
+
+                    // Random particle disturbances
+                    if (Math.random() > 0.95) {
+                        const particle = document.createElement('div');
+                        particle.className = 'particle';
+                        particle.style.left = `${x}%`;
+                        particle.style.top = `${y}%`;
+                        particle.style.background = '#00ff41';
+                        particle.style.boxShadow = '0 0 10px #00ff41';
+                        field.appendChild(particle);
+                        setTimeout(() => particle.remove(), 1000);
+                    }
+                };
+
+                // Mouse events
+                field.addEventListener('mousemove', (e) => {
+                    handleInteraction(e.clientX, e.clientY);
+                });
+
+                // Touch events for mobile
+                field.addEventListener('touchmove', (e) => {
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    handleInteraction(touch.clientX, touch.clientY);
+                }, { passive: false });
+
+                field.addEventListener('touchstart', (e) => {
+                    const touch = e.touches[0];
+                    handleInteraction(touch.clientX, touch.clientY);
+                });
+            };
+
+            const submitLevel3 = () => {
+                logger.success('Level 3: Tombol tersembunyi diklik!');
+                audio.play('success');
+                
+                const feedback = document.createElement('div');
+                feedback.className = 'fixed inset-0 flex items-center justify-center z-50 bg-black/80';
+                feedback.innerHTML = `
+                    <div class="text-center">
+                        <div class="text-green-400 text-2xl mb-4 neon-text-green">✓ PELANGGARAN KUANTUM TERDETEKSI</div>
+                        <div class="text-cyan-300 text-sm">Pergeseran fase berhasil. Kontinum realitas disusupi.</div>
+                    </div>
+                `;
+                document.body.appendChild(feedback);
+                
+                setTimeout(() => {
+                    feedback.remove();
+                    transitionToLevel(4);
+                }, 1500);
+            };
+
+            // ============================================
+            // LEVEL 4: THE KERNEL BREACH
+            // ============================================
+            const renderLevel4 = () => {
+                logger.system('Memuat Level 4: Pelanggaran Kernel');
+
+                const level4HTML = `
+                    <div class="level-transition">
+                        <div class="border border-red-500/30 p-4 mb-4 rounded warning-flash">
+                            <div class="text-red-400 text-sm mb-2">╔══════════════════════════════════════════╗</div>
+                            <div class="text-red-400 text-sm mb-2">║  ⚠ LEVEL 04: PELANGGARAN KERNEL ⚠        ║</div>
+                            <div class="text-red-400 text-sm mb-2">╚══════════════════════════════════════════╝</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <p class="text-red-400 text-sm mb-2 warning-flash">> KRITIS: PELANGGARAN KEAMANAN KERNEL TERDETEKSI</p>
+                            <p class="text-yellow-400 text-sm mb-2">> Pertahanan sistem: DISUSUPI</p>
+                            <p class="text-cyan-300 text-sm">> Sebuah transmisi rahasia sedang disiarkan...</p>
+                        </div>
+
+                        <div class="bg-black/50 border border-red-500/30 p-4 rounded mb-4">
+                            <div class="text-red-400 text-xs mb-2 font-bold warning-flash">[PERINGATAN SISTEM]</div>
+                            <div class="text-yellow-400 text-sm mb-2">
+                                > PERINGATAN: Akses tidak sah terdeteksi di port 443
+                            </div>
+                            <div class="text-red-400 text-sm mb-2">
+                                > MODUL KERNEL: Urutan override dimulai
+                            </div>
+                            <div class="text-cyan-300 text-sm">
+                                > Memantau semua saluran keluaran...
+                            </div>
+                        </div>
+
+                        <div class="bg-black/70 border border-yellow-500/30 p-4 rounded mb-4">
+                            <div class="text-yellow-400 text-xs mb-2">[MONITOR KELUARAN KONSOL]</div>
+                            <div class="text-gray-500 text-xs font-mono" id="console-monitor">
+                                > Menunggu transmisi kernel...<br>
+                                > <span class="text-cyan-400">Petunjuk:</span> Periksa konsol pengembang browsermu<br>
+                                > Tekan F12 atau klik kanan → Periksa (Inspect)<br>
+                                > <span class="text-yellow-400">Kernel hanya berbicara di balik bayangan F12...</span>
+                            </div>
+                        </div>
+
+                        <div class="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded">
+                            <p class="text-red-400 text-xs">> PETUNJUK KRITIS: Kernel sedang menyiarkan kode rahasia.</p>
+                            <p class="text-red-400 text-xs">> Pesan ini HANYA dapat dilihat di konsol browser.</p>
+                            <p class="text-red-400 text-xs">> Tekan F12 → tab Konsol (Console) untuk melihat transmisi.</p>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <span class="text-cyan-400">root@nexus:~$</span>
+                            <input type="text" 
+                                   id="level4-input" 
+                                   class="terminal-input flex-1" 
+                                   placeholder="Masukkan kode override kernel..."
+                                   autocomplete="off"
+                                   spellcheck="false">
+                            <button onclick="CTF.submitLevel4()" 
+                                    class="cyber-button text-xs"
+                                    data-hover>
+                                EKSEKUSI
+                            </button>
+                        </div>
+                        <div id="level4-feedback" class="mt-2 text-sm"></div>
+                    </div>
+                `;
+
+                elements.body.innerHTML = level4HTML;
+
+                document.getElementById('level4-input').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') CTF.submitLevel4();
+                });
+
+                // Start console logging
+                startConsoleLogging();
+                logger.info('Level 4 dimuat. Pencatatan log konsol aktif.');
+            };
+
+            const startConsoleLogging = () => {
+                let count = 0;
+                
+                // Clear any existing interval
+                if (state.consoleInterval) {
+                    clearInterval(state.consoleInterval);
+                }
+
+                const logTransmission = () => {
+                    count++;
+                    console.clear();
+                    console.log('%c╔════════════════════════════════════════════════════════════╗', 'color: #ff0040; font-size: 14px;');
+                    console.log('%c║  HACK THE FLAG - TRANSMISI KERNEL - RAHASIA                ║', 'color: #ff0040; font-size: 14px;');
+                    console.log('%c╚════════════════════════════════════════════════════════════╝', 'color: #ff0040; font-size: 14px;');
+                    console.log('');
+                    console.log('%c[SYSTEM KERNEL]: OVERRIDE_CODE = "sudo_rm_rf"', 'color: #00ff41; font-size: 16px; font-weight: bold; text-shadow: 0 0 10px #00ff41;');
+                    console.log('');
+                    console.log('%c> Transmisi #' + count + ' | Saluran Terenkripsi: AKTIF', 'color: #00f0ff;');
+                    console.log('%c> PERINGATAN: Pesan ini akan hancur dengan sendirinya dalam 3 detik', 'color: #ffe600;');
+                    console.log('');
+                    console.log('%c═══════════════════════════════════════════════════════════', 'color: #b400ff;');
+                    
+                    logger.warning(`Transmisi konsol #${count} terkirim. Kode override: ${FLAGS.level4}`);
+                };
+
+                // Log immediately
+                logTransmission();
+                
+                // Then every 3 seconds
+                state.consoleInterval = setInterval(logTransmission, CONFIG.CONSOLE_LOG_INTERVAL);
+            };
+
+            const submitLevel4 = () => {
+                const input = document.getElementById('level4-input');
+                const feedback = document.getElementById('level4-feedback');
+                const value = input.value.trim();
+
+                logger.info(`Level 4 submission: ${value}`);
+
+                if (value === FLAGS.level4) {
+                    feedback.innerHTML = '<span class="text-green-400">✓ OVERRIDE KERNEL BERHASIL - LEVEL 4 SELESAI</span>';
+                    feedback.classList.add('success-pulse');
+                    audio.play('success');
+                    logger.success('Bendera Level 4 diterima');
+                    clearInterval(state.consoleInterval);
+                    setTimeout(() => transitionToLevel(5), 1500);
+                } else {
+                    feedback.innerHTML = '<span class="text-red-400">✗ OVERRIDE GAGAL - Kode tidak valid</span>';
+                    audio.play('error');
+                    logger.error('Bendera Level 4 ditolak');
+                    input.value = '';
+                    input.classList.add('glitch');
+                    setTimeout(() => input.classList.remove('glitch'), 300);
+                }
+            };
+
+            // ============================================
+            // LEVEL 5: ACCESS GRANTED (Victory Screen)
+            // ============================================
+            const renderLevel5 = () => {
+                logger.system('Memuat Level 5: Akses Diberikan');
+
+                // Stop matrix if running
+                stopMatrix();
+
+                const asciiArt = `
+ ███████╗██╗  ██╗██╗   ██╗███████╗      █████╗ ██████╗ ██████╗ 
+ ██╔════╝██║  ██║██║   ██║██╔════╝     ██╔══██╗██╔══██╗██╔══██╗
+ █████╗  ███████║██║   ██║███████╗     ███████║██████╔╝██████╔╝
+ ██╔══╝  ██╔══██║██║   ██║╚════██║     ██╔══██║██╔══██╗██╔═══╝ 
+ ██║     ██║  ██║╚██████╔╝███████║     ██║  ██║██║  ██║██║     
+ ╚═╝     ╚═╝  ╚═╝ ╚═════╝ ╚══════╝     ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝     
+                `;
+
+                const asciiArt2 = `
+ ██████╗ ██████╗ ██████╗ ███████╗    ███████╗██╗   ██╗███████╗███╗   ██╗████████╗
+██╔════╝██╔═══██╗██╔══██╗██╔════╝    ██╔════╝██║   ██║██╔════╝████╗  ██║╚══██╔══╝
+██║     ██║   ██║██████╔╝█████╗      █████╗  ██║   ██║█████╗  ██╔██╗ ██║   ██║   
+██║     ██║   ██║██╔══██╗██╔══╝      ██╔══╝  ╚██╗ ██╔╝██╔══╝  ██║╚██╗██║   ██║   
+╚██████╗╚██████╔╝██║  ██║███████╗    ██║      ╚████╔╝ ███████╗██║ ╚████║   ██║   
+ ╚═════╝ ╚═════╝ ╚═╝  ╚═╝╚══════╝    ╚═╝       ╚═══╝  ╚══════╝╚═╝  ╚═══╝   ╚═╝   
+                `;
+
+                const level5HTML = `
+                    <div class="level-transition text-center py-8">
+                        <!-- ASCII Art Header -->
+                        <div class="mb-6 overflow-hidden">
+                            <pre class="ascii-art ascii-glow text-green-400 text-xs md:text-sm">${asciiArt}</pre>
+                            <pre class="ascii-art ascii-glow text-green-400 text-xs md:text-sm">${asciiArt2}</pre>
+                        </div>
+
+                        <!-- Status Message -->
+                        <div class="mb-6">
+                            <div class="text-green-400 text-2xl mb-2 neon-text-green" style="animation: neonFlicker 3s infinite;">
+                                ■ PENEROBOSAN SELESAI ■
+                            </div>
+                            <div class="text-cyan-300 text-sm">
+                                Semua lapisan keamanan telah disusupi.
+                            </div>
+                            <div class="text-cyan-300 text-sm">
+                                Kamu telah membuktikan kemampuanmu, Operator.
+                            </div>
+                        </div>
+
+                        <!-- Stats Panel -->
+                        <div class="grid grid-cols-3 gap-4 mb-6 max-w-2xl mx-auto">
+                            <div class="bg-black/50 border border-green-500/30 p-4 rounded">
+                                <div class="text-green-400 text-3xl font-bold">5/5</div>
+                                <div class="text-cyan-300 text-xs">LEVEL SELESAI</div>
+                            </div>
+                            <div class="bg-black/50 border border-cyan-500/30 p-4 rounded">
+                                <div class="text-cyan-400 text-3xl font-bold" id="final-time">00:00</div>
+                                <div class="text-cyan-300 text-xs">WAKTU PENYELESAIAN</div>
+                            </div>
+                            <div class="bg-black/50 border border-purple-500/30 p-4 rounded">
+                                <div class="text-purple-400 text-3xl font-bold">S+</div>
+                                <div class="text-cyan-300 text-xs">PERINGKAT DIRAIH</div>
+                            </div>
+                        </div>
+
+                        <!-- System Diagnostics Scroll -->
+                        <div class="bg-black/70 border border-cyan-500/20 p-4 rounded mb-6 max-w-2xl mx-auto h-32 overflow-hidden">
+                            <div class="text-cyan-400 text-xs mb-2">[GULIRAN DIAGNOSTIK]</div>
+                            <div id="diag-scroll" class="text-xs text-gray-500 font-mono text-left space-y-1"></div>
+                        </div>
+
+                        <!-- Download Button -->
+                        <div class="mb-6">
+                            <button onclick="CTF.downloadMainframeData()" 
+                                    class="cyber-button px-8 py-4 text-lg"
+                                    data-hover
+                                    id="download-btn">
+                                <span class="flex items-center gap-2">
+                                    <span class="hex-spinner"></span>
+                                    UNDUH DATA MAINFRAME
+                                </span>
+                            </button>
+                        </div>
+
+                        <!-- Final Message -->
+                        <div class="text-cyan-400/50 text-xs mt-1">
+                            > CTF HACK THE FLAG SELESAI | SESI DIAKHIRI
+                        </div>
+                        <div class="text-cyan-400/50 text-xs mt-1">
+                            > Terima kasih telah berpartisipasi dalam tantangan CTF ini
+                        </div>
+                        <div class="text-cyan-400/50 text-xs mt-1">
+                            > Pameran Mahasiswa Internasional 2026
+                        </div>
+                    </div>
+                `;
+
+                elements.body.innerHTML = level5HTML;
+
+                // Calculate completion time
+                const elapsed = Math.floor((Date.now() - state.startTime) / 1000);
+                const minutes = Math.floor(elapsed / 60);
+                const seconds = elapsed % 60;
+                document.getElementById('final-time').textContent = 
+                    `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+                // Start diagnostics scroll
+                startDiagnosticsScroll();
+                
+                logger.success('Level 5 dimuat. Layar kemenangan aktif.');
+                logger.info(`Total waktu penyelesaian: ${minutes}m ${seconds}s`);
+            };
+
+            const startDiagnosticsScroll = () => {
+                const scrollDiv = document.getElementById('diag-scroll');
+                const diagnostics = [
+                    '> PEMBERSIHAN MEMORI: Selesai',
+                    '> TEROWONGAN JARINGAN: Terenkripsi',
+                    '> STATUS FIREWALL: Dilewati',
+                    '> LOG INTRUSI: Dihapus',
+                    '> MODUL KRIPTO: Aktif',
+                    '> PINTU BELAKANG: Dibuat',
+                    '> PELACAKAN: Dinonaktifkan',
+                    '> AKSES MAINFRAME: Diberikan',
+                    '> EKSTRAKSI DATA: Siap',
+                    '> IZIN KEAMANAN: Level 5',
+                    '> STATUS OPERATOR: Terverifikasi',
+                    '> ENKRIPSI SESI: AES-256',
+                    '> KUNCI KUANTUM: Didistribusikan',
+                    '> MODE SILUMAN: Diaktifkan',
+                    '> Semua sistem normal'
+                ];
+
+                let index = 0;
+                const addLine = () => {
+                    const line = document.createElement('div');
+                    line.className = 'fade-in';
+                    line.innerHTML = `<span class="text-green-400">✓</span> ${diagnostics[index % diagnostics.length]}`;
+                    scrollDiv.appendChild(line);
+                    scrollDiv.scrollTop = scrollDiv.scrollHeight;
+                    index++;
+                };
+
+                setInterval(addLine, 500);
+            };
+
+            const downloadMainframeData = () => {
+                logger.info('Pengunduhan data mainframe dimulai');
+                audio.play('transition');
+
+                // Trigger matrix rain animation
+                initMatrix();
+
+                // Create overlay
+                const overlay = document.createElement('div');
+                overlay.className = 'fixed inset-0 z-50 flex items-center justify-center';
+                overlay.style.background = 'rgba(0, 0, 0, 0.9)';
+                overlay.innerHTML = `
+                    <div class="text-center">
+                        <pre class="ascii-art text-green-400 text-xs mb-4" style="animation: neonPulse 1s infinite;">
+Mengunduh data mainframe...
+                        </pre>
+                        <div class="progress-bar w-64 mx-auto mb-4">
+                            <div class="progress-fill" id="download-progress" style="width: 0%"></div>
+                        </div>
+                        <div class="text-cyan-400 text-sm" id="download-status">Menginisialisasi transfer aman...</div>
+                    </div>
+                `;
+                document.body.appendChild(overlay);
+
+                // Animate download
+                let progress = 0;
+                const downloadInterval = setInterval(() => {
+                    progress += randomInt(5, 15);
+                    if (progress > 100) progress = 100;
+                    
+                    document.getElementById('download-progress').style.width = `${progress}%`;
+                    
+                    const statuses = [
+                        'Membangun koneksi aman...',
+                        'Mendekripsi blok data...',
+                        'Mentransfer muatan...',
+                        'Memverifikasi checksum...',
+                        'Menyelesaikan ekstraksi...'
+                    ];
+                    document.getElementById('download-status').textContent = 
+                        statuses[Math.floor((progress / 100) * (statuses.length - 1))];
+
+                    if (progress >= 100) {
+                        clearInterval(downloadInterval);
+                        setTimeout(() => {
+                            overlay.innerHTML = `
+                                <div class="text-center level-transition">
+                                    <div class="text-green-400 text-3xl mb-4 neon-text-green">✓ UNDUHAN SELESAI</div>
+                                    <div class="text-cyan-300 text-sm mb-4">Data mainframe berhasil diekstraksi</div>
+                                    <div class="text-cyan-400/50 text-xs mb-4">File: mainframe_dump_2026.enc (2.4 GB)</div>
+                            <button onclick="this.parentElement.parentElement.remove()" 
+                                    class="cyber-button"
+                                    data-hover>
+                                TUTUP
+                            </button>
+                                </div>
+                            `;
+                        }, 500);
+                    }
+                }, 200);
+            };
+
+            // ============================================
+            // LEVEL TRANSITIONS
+            // ============================================
+            const transitionToLevel = async (level) => {
+                if (state.isTransitioning) return;
+                state.isTransitioning = true;
+
+                logger.system(`Beralih ke Level ${level}`);
+                audio.play('transition');
+
+                // Fade out
+                elements.body.style.opacity = '0';
+                elements.body.style.transform = 'scale(0.98)';
+                elements.body.style.filter = 'blur(5px)';
+                
+                await delay(CONFIG.TRANSITION_DELAY);
+
+                // Update state
+                state.currentLevel = level;
+                state.completedLevels.push(level - 1);
+                updateUI();
+
+                // Render new level
+                switch(level) {
+                    case 2: renderLevel2(); break;
+                    case 3: renderLevel3(); break;
+                    case 4: renderLevel4(); break;
+                    case 5: renderLevel5(); break;
+                }
+
+                // Fade in
+                elements.body.style.opacity = '1';
+                elements.body.style.transform = 'scale(1)';
+                elements.body.style.filter = 'blur(0)';
+
+                state.isTransitioning = false;
+                logger.success(`Level ${level} dimuat`);
+            };
+
+            // ============================================
+            // INITIALIZATION
+            // ============================================
+            const init = () => {
+                logger.system('========================================');
+                logger.system('HACK THE FLAG - CTF CHALLENGE v2.0.26');
+                logger.system('Menginisialisasi aplikasi...');
+                logger.system('========================================');
+
+                // Set initial CSS variables
+                document.documentElement.style.setProperty('--vh', `${window.innerHeight * 0.01}px`);
+
+                // Initialize systems
+                initCursor();
+                updateUI();
+
+                // Start level 1
+                renderLevel1();
+
+                // Add hidden comment for Level 1
+                const flagComment = document.createComment(' FLAG: alpha_protocol_2026 ');
+                document.body.appendChild(flagComment);
+
+                // Initialize resize handler
+                handleResize();
+
+                logger.success('Aplikasi berhasil diinisialisasi');
+                logger.info('Tantangan CTF Siap. Semoga berhasil, Operator.');
+                logger.info(`Perangkat: ${'ontouchstart' in window ? 'Layar Sentuh' : 'Desktop'}`);
+            };
+
+            // Start application
+            document.addEventListener('DOMContentLoaded', init);
+
+            // Public API
+            return {
+                submitLevel1,
+                submitLevel2,
+                submitLevel3,
+                submitLevel4,
+                downloadMainframeData,
+                getState: () => ({ ...state }),
+                getLevel: () => state.currentLevel
+            };
+        })();
+    </script>
+</body>
+</html>
